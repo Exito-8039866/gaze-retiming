@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaze retiming · Interval editor guide</title>
+<style>
+body{margin:0 auto;padding:3rem 5%;max-width:48rem;font:17px/1.6 system-ui;color:#28232f;background:#fffcf6;border-top:6px solid #db5424}
+h1,h2{font:700 2em/1.12 Georgia,serif;letter-spacing:-.02em}
+h2{margin:1.6em 0 .4em;font-size:1.55em}
+li{margin:.6em 0}a{color:#a63913;text-underline-offset:3px}
+table{border-collapse:collapse;font-size:.9em}td,th{padding:.7em;border:1px solid #e6d9ca;text-align:left;vertical-align:top}
+th{background:#fee2c0}pre{color:#fff3db;padding:1em;border-radius:.5em;background:#2a2236;overflow:auto}
+</style></head><body>
+<h1>One world curve for a whole interval</h1>
+<p><a href="interval.html">Open the interval editor</a> · <a href="shot.html">Check one delay</a></p>
+<p>The animator has approved where to look. The head turn moves in time while the target and the pins keep their original timing. How accurate can the eyes be if the same world direction must be shown at every delay?</p>
+<h2>Try the first shot in a minute</h2>
+<ol><li>Open <b>A delayed turn</b>. Keep the delay range at 40–80 ms and the cap at 2°. Pause at 120 ms. As the head delay moves from 40 to 80 ms, the best separate look changes from 8.4° to 10.8°. Both endpoint fits have 1.2° peak error.</li><li>The tool reports <b>Separate fits only</b>. The shared curve shown for inspection would need 2.4°. Both CSV downloads remain disabled. A budget of 2° still permits a smaller gap of 0.8° with different curves.</li><li>Select <b>Set cap to 2.4°</b>. Scrub the delay with the same pause. World yaw stays at 9.6°. The local eye angle changes from 12° to 9.6°. Choose <b>View entire shot</b> to see the cost at other times.</li><li>Save the decision, then the world curve. Choose a delay and save a pose CSV. Keep every inserted key and linear interpolation. Recheck the imported pose before touching the rest of the shot.</li></ol>
+<h2>Two costs and five outcomes</h2>
+<p>For each delay d, R(d) is the smallest achievable maximum absolute world error over playback. The worst separate fit is the maximum of R(d) over the interval. The shared minimum D is the smallest such error using one world curve across all delays. D cannot be smaller than the worst separate fit. Infinity means a hard conflict.</p>
+<table>
+<tr><th>Editor status</th><th>What the result means</th><th>Action</th></tr>
+<tr><td>Pin conflict</td><td>Some delay cannot honor a pin, even with unlimited tracking error.</td><td>Locate the offending delay. Shorten the range or revise the pin.</td></tr>
+<tr><td>Over budget</td><td>At least one separate fit costs more than the cap.</td><td>Review the worst delay, the intended target and the cap.</td></tr>
+<tr><td>Separate fits only</td><td>All delays work separately. Sharing fails.</td><td>Narrow the interval, budget for a common curve when finite, or use varying previews.</td></tr>
+<tr><td>Shared curve ready</td><td>The shared minimum is positive and within the cap.</td><td>Compare target clearance with the error and inspect the local rotations.</td></tr>
+<tr><td>Exact target</td><td>The reference itself works over the interval.</td><td>Keep the target. Bake local commands for the selected delay.</td></tr>
+</table>
+<p>The second shot has working endpoints but a blocked interior. At 40 ms of delay the 80 ms pin needs −24° of local eye yaw with a 22° range. No relaxation of the tracking cap can fix it. Select <b>A steady target</b> for an exact lock.</p>
+<h2>Supply a shot</h2>
+<p>Use the first four column names below. The head and target share key times. Insert interpolated values at the union of their knots when necessary. Time starts at zero and increases strictly. A pin of 1 requires the displayed world angle to equal the target at that time. A pin of 0 leaves the tracking error subject to the cap.</p>
+<pre>time_ms,head_deg,target_deg,pin
+0,0,0,1
+40,0,0,0
+80,-2.4,0,0
+120,-2.4,9.6,0
+160,-2.4,19.2,0
+1000,-2.4,19.2,1</pre>
+<p>The browser accepts 2 to 64 rows, at most nine decimal places and absolute values up to one billion. The file picker accepts up to 1 MiB. Use milliseconds, degrees and degrees per second. Angles must be unwrapped before loading. The head is held constant outside the shot. A positive delay shifts it later. Both eyes use one local yaw command. Pin times are original rows. The first and last delay may coincide.</p>
+<p>Any edit invalidates the displayed result until the interval is checked again. Nothing is sent over the network. The chart is for inspection. The tests use exact fractions at all changes of event order. Straight-line interpolation certifies intervening delays at the larger endpoint cost. Sharing uses head ranges and the intersection of allowable slopes.</p>
+<h2>Choose an output</h2>
+<ul><li><b>Save world curve</b> stores one piecewise linear world track and its reference, error and pins.</li><li><b>Save pose CSV</b> adds the shifted head knots for the selected delay. The local eye command equals world minus head. Omitting an extra head knot can invalidate an otherwise correct track.</li><li><b>Save decision</b> stores the input, exact bounds, a witness, and the tested crossings. When export is allowed it also stores the unrounded world and selected pose keys as numerator/denominator strings. The field csv_readback distinguishes direct use of the columns from reconstructing angles by addition or subtraction. Angles are in degrees, speeds in degrees per second. The exact values are the authoritative record.</li></ul>
+<p>CSV rounds columns independently to 12 decimal places. Before download, each file is parsed as decimal fractions and checked against the original cap, pins, amplitude and speed. A warning means at least one strict bound is crossed. A separate message reports inconsistent rounded sums. Neither changes the exact decision. Leave a verified rig margin, keep the exact values, and measure again after interpolation, retargeting or rendering. A value that rounds to the displayed threshold can still fail.</p>
+<h2>What was verified</h2>
+<p>An independent rational graph solver agreed with the JavaScript implementation on both thresholds and all five outcomes across 118 settings on 115 constructed tracks. Of 472 file requests, 204 were blocked. The 268 allowed files include repeats on singleton intervals. Decimal readback crossed at least one strict bound in 92 files from 30 settings. The largest angular excess was below 9 × 10⁻¹³° and the largest speed excess below 6 × 10⁻¹⁰°/s. No pin moved. This measures numeric transfer on fixtures, without assessing playback quality or user preference.</p>
+<p>Run the <a href="../tests/check_interval.py">independent check</a> to regenerate the inputs and validate exported values.</p>
+<p>The tool checks only a uniform error cap for piecewise linear yaw, fixed eye centers and a translated head track. It cannot optimize nonzero sensitivity, spread or edit distance on imported input. For those objectives see the <a href="../README.md">numerical modules</a>. Recheck target bearing for near objects. Spline handles, moving centers, coupled axes, vergence and acceleration constraints require additional modeling.</p>
+</body></html>

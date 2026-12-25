@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; img-src 'self' file: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Hold the look · Interval editor</title>
+<style>
+:root{--ink:#252632;--quiet:#655f66;--paper:#fffefb;--sand:#f5f0e8;--line:#e2dcd2;--warm:#bf431e;--rose:#ac1f54;--cyan:#006f70;--bright:#f99c3b;--gold:#f1ce85;--slate:#282631}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sand);font:16px/1.45 'Segoe UI',system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+main{max-width:1480px;width:94%;margin:0 auto 45px}
+header,footer,.line,.actions,.titles,.hero,.pair,.controls,.buttons{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:17px 0 14px;border-bottom:1px solid #d8cfc2;margin-bottom:20px;flex-wrap:wrap}
+header strong{letter-spacing:.035em}header nav{display:flex;gap:25px;font-size:.94em;flex-wrap:wrap}
+a{color:var(--cyan);text-decoration-thickness:1px;text-underline-offset:4px;font-weight:600}
+header a{text-decoration:none;color:#454049}a:hover{text-decoration:underline}
+header nav b{color:var(--warm);border-bottom:2px solid var(--warm)}
+.logo{display:flex;align-items:center;gap:12px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,2.3vw,36px);line-height:1.16;letter-spacing:-.035em;margin:5px 0 8px}
+h2{font-size:20px;letter-spacing:-.02em;line-height:1.23}h3{font-size:16px}
+p{line-height:1.5}.quiet,small{font-size:.88em;color:var(--quiet)}
+.cap{font-size:12px;line-height:1.3;text-transform:uppercase;letter-spacing:.11em;color:var(--warm);font-weight:750}
+.grid{display:grid;grid-template-columns: minmax(270px,27.5%) minmax(0,1fr);gap:20px;align-items:start}
+.left{border-radius:14px;background:var(--slate);color:white;padding:23px 21px}
+.left .cap{color:#ffb96f}.left p,.left small{color:#d7d2d6}.left h2{font-size:23px;margin-top:4px}
+.left section+section{border-top:1px solid #4a4851;padding-top:17px;margin-top:18px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields>*{min-width:0}input,button,select,textarea{font:inherit;border:1px solid #d1cbc0;border-radius:7px;padding:9px 12px}
+button,select{cursor:pointer}select{width:100%;background:#fff;color:var(--ink);font-weight:600}
+button,.upload{font-weight:650;line-height:1.26;background:var(--paper);border:1px solid #c9bfb3;color:var(--ink);text-align:center;cursor:pointer}
+button:hover:not(:disabled),.upload:hover{filter:brightness(.96);border-color:#937963}
+button:active:not(:disabled){transform:translateY(1px)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,.upload:focus-within{outline:3px solid #398fff;outline-offset:3px}
+button:disabled{opacity:.42;cursor:not-allowed}
+label{display:block;font-weight:600;font-size:14px}
+.left label{color:#e6e0e3}.left input[type=text]{width:100%;background:#393742;border-color:#5c5866;color:white;font-weight:550;font-size:17px;margin-top:5px;padding:8px 11px}
+.left input#B{border-color:#f8a755;background:#48362d;color:#ffcd93;font-weight:bold}
+.left .small,.upload{font-size:14px;background:transparent;color:#fff;border:1px solid #756d75;padding:8px 10px;border-radius:7px;position:relative}
+.upload input{position:absolute;inset:0;cursor:pointer;opacity:0;width:100%;height:100%}
+.buttons{margin:11px 0 0}.buttons>*{flex:1}
+.left .small:hover,.upload:hover{background:#45424e}.primary{background:#fda045;color:#271e23;border-color:#fda045;padding:12px 16px}
+.left .primary{width:100%;margin:15px 0 9px}.left details{margin:13px 0 0}.left summary{font-weight:560}
+textarea{width:100%;font:13px/1.6 Consolas,monospace;resize:vertical;display:block;margin:10px 0}
+summary{cursor:pointer;font-size:.9em;font-weight:650}summary::marker{color:var(--bright)}
+#sourceName{overflow-wrap:anywhere;margin-top:10px;font-size:13px}
+#message{color:#ffdba7;font-size:14px}#message:empty{display:none}
+article{display:grid;gap:14px;min-width:0}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:21px 24px;min-width:0}
+#lead{font-size:16px;max-width:82ch}.hero{align-items:flex-start}.hero>div{flex:1}
+#decision{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--warm);white-space:nowrap}
+#decision:before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+[data-state=track] #decision,[data-state=share] #decision{color:var(--cyan)}
+.weights{margin:18px 0 0;border-top:1px solid var(--line);padding:14px 0 0;display:grid;gap:8px}
+.measure{display:grid;grid-template-columns:175px 1fr 108px;align-items:center;gap:20px}
+.measure span{font-size:.93em;font-weight:600}
+.measure b{font-size:22px;text-align:right;color:var(--cyan);letter-spacing:-.03em}
+.measure b.miss{color:var(--rose)}
+.rail{position:relative;height:12px;border-radius:3px;background:#eee9e2}.rail i{display:block;height:100%;background:var(--cyan);border-radius:3px}
+.rail i.miss{background:var(--rose)}.rail em{position:absolute;top:-5px;height:22px;width:2px;background:var(--ink);border:0}
+#cost{display:flex;align-items:center;gap:13px;margin:14px 0 0;background:#fbefdf;padding:10px 14px;border-radius:7px}
+[data-state=share] #cost,[data-state=track] #cost{background:#e2f1eb}
+#cost p{font-size:.93em;flex:1}#cost button{font-size:.91em;padding:9px 12px;background:#302a32;color:#fff;border:0}
+#cost button[hidden]{display:none}
+.legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:10px 0 0}.legend span{display:flex;align-items:center;gap:6px;font-size:.84em}
+.legend i{width:20px;border-top:3px solid var(--rose)}.legend .dash{border-top:2px dashed #59525a}.legend .teal{border-top-color:var(--cyan)}
+#plot{display:block;width:100%;height:auto;max-height:260px;touch-action:pan-y;cursor:crosshair}
+#plot text{font:13px 'Segoe UI',sans-serif;fill:#544c57}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:22px}.controls label{display:flex;align-items:center;justify-content:space-between}
+output{font-weight:700;color:var(--warm)}input[type=range]{width:100%;padding:0;margin:8px 0 4px;accent-color:var(--warm);cursor:pointer}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;border-top:1px solid var(--line);margin-top:11px;padding-top:10px}
+.metrics div{display:flex;flex-direction:column;gap:1px}.metrics span{color:var(--quiet);font-size:.84em}.metrics strong{font-size:1.23em;font-weight:650}
+#fitted{color:var(--rose)}#locked{color:var(--cyan)}.actions{flex-wrap:wrap;justify-content:flex-start;margin-bottom:10px}
+.actions button{font-size:15px}.actions .save{color:white;background:var(--cyan);border-color:var(--cyan)}
+.more{border-top:1px solid var(--line);padding-top:13px;margin-top:13px}
+.more p{font-size:.91em;margin:7px 0}.scroll{overflow:auto;max-height:240px}
+table{width:100%;text-align:right;font-size:14px;border-collapse:collapse;white-space:nowrap}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line)}th{background:#f3ece2}
+#stale{margin:0;padding:12px 18px;color:#5d3513;background:#ffdda7;border-radius:8px;font-weight:600}
+footer{padding:18px 0;color:var(--quiet);flex-wrap:wrap;font-size:.85em}
+#zoom{font-size:13px;padding:5px 9px}#inspector{overflow-wrap:anywhere}.left .quiet{font-size:.82em}
+@media(max-width:1050px){main{width:96%}.grid{gap:12px}.panel{padding:18px}.measure{grid-template-columns:154px 1fr 87px;gap:10px}.measure b{font-size:19px}.left{padding:18px 15px}.metrics{grid-template-columns:1fr 1fr}.titles{flex-wrap:wrap}}
+@media(max-width:800px){.grid{display:flex;flex-direction:column}.left,article{width:100%}.left{display:grid;grid-template-columns:1fr 1fr;gap:18px}.left section+section{margin-top:0;border-top:0;padding-top:0}.left section:last-child{grid-column:1/-1}.left .primary{margin-top:0}header nav{gap:15px}.hero{display:block}header{margin-bottom:13px}}
+@media(max-width:560px){main{width:94%}.left{display:block;padding:16px}.left section+section{margin-top:15px}.panel{padding:16px 14px}.measure{grid-template-columns:120px 1fr 68px;gap:8px}.measure span{font-size:13px}.measure b{font-size:16px}#cost{display:block}#cost button{margin-top:7px}.controls{grid-template-columns:1fr;gap:4px}.line{flex-wrap:wrap}.legend{gap:8px}.legend span{font-size:.79em}.legend i{width:14px}.actions button{width:100%}.left h2{font-size:20px}header nav{font-size:14px}.titles h2{font-size:18px}.logo svg{width:38px}.metrics strong{font-size:1.06em}}
+#rounding{font-size:14px;margin:12px 0 0;padding:12px 14px;border-radius:9px;background:#e3f3ee;color:#174741;line-height:1.52}
+#rounding[data-check="warn"]{background:#fff0cf;color:#803817;border-left:4px solid #b43e00}
+</style></head>
+<body><main>
+<header><div class="logo"><svg width="46" height="29" viewBox="0 0 46 29" aria-hidden="true"><path d="M1 14Q21 -12 45 14Q21 42 1 14" fill="#fff5e4" stroke="#322935" stroke-width="2"/><circle cx="24" cy="14" r="9.3" fill="#e15f2e"/><circle cx="24" cy="14" r="4.6" fill="#282631"/><circle cx="27" cy="11" r="2" fill="#fff"/></svg><strong>GAZE RETIMING</strong></div>
+<nav><a href="../README.md">README</a><a href="shot.html">Single delay</a><b>Delay interval</b><a href="interval-guide.html">Guide</a></nav></header>
+<div class="grid">
+<form class="left" id="settings">
+<section><div class="cap">01　Source</div><h2 style="margin-bottom:14px">Choose a head turn</h2>
+<select id="example" aria-label="Built-in example"><option value="0">A delayed turn</option><option value="1">A hidden pin conflict</option><option value="2">A steady target</option><option value="custom" disabled>Custom CSV</option></select>
+<div class="buttons"><label class="upload">Open CSV<input id="file" type="file" accept=".csv,text/csv" aria-label="Open a source CSV"></label><button type="button" class="small" id="save-input">Save input</button></div>
+<p id="sourceName" class="quiet"></p>
+<details id="edit"><summary>Paste or edit input</summary><textarea rows="9" spellcheck="false" id="data" aria-label="Shot CSV"></textarea><p class="quiet">Use 2–64 rows. Times begin at zero. Changing the values requires a new check.</p></details>
+</section>
+<section>
+<div class="cap" style="margin-bottom:12px">02　Edit limits</div>
+<div class="fields"><label>First delay (ms)<input id="a" type="text" inputmode="decimal" required></label><label>Last delay (ms)<input id="b" type="text" inputmode="decimal" required></label>
+<label>Eye range (±°)<input type="text" id="A" required inputmode="decimal"></label><label>Speed (°/s)<input type="text" id="V" required inputmode="decimal"></label>
+</div>
+<label style="margin-top:12px">Peak tracking error cap (°)<input type="text" id="B" required inputmode="decimal"></label>
+</section>
+<section>
+<button type="submit" class="primary" id="submit">Check the whole interval →</button>
+<div id="message" role="alert"></div>
+<p class="quiet">Runs on this device. All times and delays between the endpoints are covered under linear yaw and fixed eye centers.</p>
+</section></form>
+<article id="result">
+<div id="stale" role="status" hidden></div>
+<section class="panel" id="finding" aria-live="polite">
+<div class="line"><span class="cap">03　Editor decision</span><span id="decision"></span></div>
+<h1 id="headline">Can one curve hold the look?</h1><p id="lead">Enter a shot to compare separate fits and one shared world curve.</p>
+<div class="weights"><div class="line"><small>Minimum required peak error</small><small id="mark">│ Cap</small></div>
+<div class="measure"><span>Separate fits</span><div class="rail"><i id="rfill"></i><em></em></div><b id="separate">–</b></div>
+<div class="measure"><span>One shared curve</span><div class="rail"><i id="dfill"></i><em></em></div><b id="shared">–</b></div></div>
+<div id="cost"><p id="note"></p><button type="button" hidden id="switch">Set cap</button></div>
+</section>
+<section class="panel" id="inspector">
+<div class="titles"><h2>Inspect a pause</h2><button id="zoom" type="button">View entire shot</button></div>
+<div class="legend"><span><i class="dash"></i>Target</span><span><i></i>Single-delay fit</span><span><i class="teal"></i><span id="shared-label">Shared curve</span></span></div>
+<svg id="plot" viewBox="0 0 778 216" aria-label="World yaw in degrees versus playback time in milliseconds" role="img"></svg>
+<div class="controls">
+<div><label for="delay">Head delay <output id="delayValue" for="delay"></output></label><input id="delay" type="range" min="0" max="1000" step="1"></div>
+<div><label for="pause">Pause time <output id="pauseValue" for="pause"></output></label><input id="pause" type="range" min="0" max="1000" step="1"></div>
+</div>
+<div class="metrics"><div><span>Head angle</span><strong id="head">–</strong></div><div><span>Target angle</span><strong id="target">–</strong></div><div><span>Single world yaw</span><strong id="fitted">–</strong></div><div><span>Shared world yaw</span><strong id="locked">–</strong></div></div>
+<p class="quiet" id="local" style="margin-top:8px"></p>
+</section>
+<section class="panel"><div class="actions"><button id="world" class="save" disabled>Save world curve</button><button id="bake" disabled>Save pose CSV</button><button id="log" disabled>Save decision</button></div>
+<p class="quiet" id="download-note"></p><p id="rounding" hidden role="status"></p>
+<details class="more" id="witness"><summary>Why this decision holds</summary><p id="proof"></p><p id="proof2"></p>
+<div class="scroll"><table><thead><tr><th>Delay (ms)</th><th>Best peak error (°)</th><th>Fits cap</th></tr></thead><tbody id="checks"></tbody></table></div>
+<p>Rows mark boundaries where the event order can change. Interpolation of corresponding event values covers the intervening delays. The shared-curve test also intersects speed bounds across all active head segments.</p>
+</details></section>
+</article></div>
+<footer><span>Cap only · No optimization of a nonzero rate, edit distance or number of keys</span><a href="interval-guide.html">Read the assumptions and export instructions ↗</a></footer>
+<noscript>Enable JavaScript in a browser with BigInt support to use the interval editor.</noscript>
+</main><script src="interval.js"></script><script src="transfer.js"></script><script>
+
+'use strict';
+const api=GazeInterval,$=id=>document.getElementById(id), say=(id,v)=>{$(id).textContent=v};
+const {numberF,zero,F,at}=api;
+let result=null, config=null, fit=null, delay=null,pause=null,short=true,suggestion=null,showShort=true,lastT=null;
+let source='A delayed turn', pending=0;
+const fields=['a','b','A','V','B'];
+const degrees=(v,k=5)=>v?v.out(k)+'°':'Blocked',ms=x=>x.out(6)+' ms';
+const exact=v=>v?String(v.n)+'/'+String(v.d):null;
+const rel=(f,t,q)=>f.plus(t.minus(f).times(new F(BigInt(q),1000n)));
+let transfer=null;
+function transferData(){
+ const world=transfer?.world||GazeTransfer.check(result);
+ const pose=GazeTransfer.check(result,delay);
+ transfer={world,pose};
+ const p=$('rounding');p.hidden=false;
+ const flagged=[world.flag?'world curve':'',pose.flag?'selected pose':''].filter(Boolean);
+ p.dataset.check=flagged.length?'warn':'pass';
+ const title=flagged.length?'Check the '+flagged.join(' and ')+'. Rounding crosses a strict bound. ':
+  'The rounded world curve and current pose pass the checked bounds. ';
+ const details=[];
+ const categories={cap:'target error',pin:'pin',angle:'eye range',speed:'eye speed',composedCap:'head + eye error',composedPin:'head + eye pin',derivedAngle:'derived eye range',derivedSpeed:'derived eye speed'};
+ for(const [key,label] of Object.entries(categories)){
+  const a=world.excess[key],b=pose.excess[key],mx=a.cmp(b)>0?a:b;
+  if(mx.n>0n)details.push(label+' +'+(Number(mx.n)/Number(mx.d)).toExponential(2)+(key.toLowerCase().includes('speed')?'°/s':'°'));
+ }
+ const sums=world.inconsistent||pose.inconsistent?'Rounded columns do not add exactly. ':'';
+ const suffix='Use Save decision for exact pose values. Recheck the imported keys.';
+ p.textContent=title+(details.length?'Largest excesses across both files include '+details.join(', ')+'. ':'')+sums+suffix;
+}
+function previewDirty(text){
+ result=null;fit=null;pending++;transfer=null;$('rounding').hidden=true;
+ for(const id of ['world','bake','log','save-input','delay','pause','zoom','switch'])$(id).disabled=true;
+ $('stale').hidden=false;say('stale',text||'Settings changed. Check the interval to update the result.');
+ for(const id of ['finding','inspector','witness'])$(id).hidden=true;
+ say('download-note','Export is disabled until the settings are checked.');
+ $('checks').replaceChildren();say('message','');
+}
+function roundUp(f){
+ const k=1000000000n;
+ const v=new F((f.n*k+f.d-1n)/f.d,k);
+ return v.cmp(numberF('1000000000','Cap'))<=0?v.out(9):null;
+}
+function preset(index){
+ const e=api.examples[index];if(!e)return;
+ $('example').value=String(index);
+ fields.forEach(k=>{$(k).value=e[k]});
+ $('data').value=e.raw;source=e.name;$('edit').open=false;check();
+}
+function check(){
+ previewDirty('Checking the interval…');
+ try{
+  config=Object.fromEntries(fields.map(k=>[k,$(k).value.trim()]));
+  result=api.solve($('data').value,config);
+  const r=result,z=r.z,T=r.rows.at(-1).t;
+  showShort=$('example').value==='0'&&T.num()>240;short=showShort;
+  const e=api.examples[Number($('example').value)];
+  const start=e?Math.min(Number(e.t),T.num()):T.num()/2;
+  $('delay').value=r.hard&&z.a.cmp(z.b)!==0?Math.round(1000*r.hard.d.minus(z.a).over(z.b.minus(z.a)).num()):0;
+  $('pause').value=Math.round(1000*start/(short?240:T.num()));
+  $('delay').disabled=z.a.cmp(z.b)===0;
+  $('pause').disabled=false;
+  for(const id of ['finding','inspector','witness'])$(id).hidden=false;
+  $('stale').hidden=true;$('zoom').hidden=!showShort;
+  for(const id of ['zoom','log','switch','save-input'])$(id).disabled=false;
+  say('sourceName',source+' · '+r.rows.length+' knots · '+ms(T));
+  render();inspect(true);
+ }catch(e){previewDirty('No result. Check the source and settings.');say('message',e.message)}
+}
+function render(){
+ const r=result,{z,decision,model,R}=r,{D}=model;
+ const good=decision==='track'||decision==='share';
+ $('finding').dataset.state=decision;
+ const gap=D&&D.cmp(z.B)>0?D.minus(z.B):zero;
+ const block=r.hard?.block;
+ let [badge,title,detail,note]={
+  pin:['Pin conflict','A pin blocks this interval.','A required eye angle or eye speed exceeds the rig limit at '+(r.hard?ms(r.hard.d):'this delay')+'. Raising the error cap cannot release a pin.','Move the interval away from the conflict or revise the pin. Check the full interval again.'],
+  cap:['Over budget','Some delays miss the target budget.','The hardest separate fit needs '+degrees(R)+' at '+ms(r.atR)+'. The cap is '+degrees(z.B)+'.','Shorten the interval or reconsider the cap. A larger budget may change the approved look.'],
+  adapt:['Separate fits only','One curve cannot fit this interval.','Every delay can meet the cap separately. '+(D?'Locking one world curve would need '+degrees(D)+' of tracking error.':'The shared range or speed constraints conflict, regardless of the error cap.'),D?'To share a curve, allow '+degrees(gap)+' more peak error or narrow the interval.':'Adjust the head turn, pins or interval. More tracking error alone cannot resolve the conflict.'],
+  share:['Shared curve ready','One world curve covers every delay.','Keep the same world direction at every pause. The eyes compensate as you move the head turn. The minimum peak error for this choice is '+degrees(D)+'.','Scrub the delay at a fixed pause. The world angle stays fixed while the local eye command can change.'],
+  track:['Exact target','The target can be held exactly.','At every delay, the eyes can follow the target with zero peak error and zero drift.','Keep the target curve. Export the required eye commands for the chosen delay.']
+ }[decision];
+ if(block){
+  if(block.type==='angle')detail='At delay '+ms(r.hard.d)+', the pin at '+ms(block.p.t)+' needs '+degrees(block.p.f)+' of eye yaw. The permitted range is ±'+degrees(z.A)+'.';
+  else detail='At delay '+ms(r.hard.d)+', travel between pins at '+ms(block.q.t)+' and '+ms(block.p.t)+' exceeds the speed allowance by '+degrees(block.excess)+'.';
+ }
+ say('decision',badge);say('headline',title);say('lead',detail);say('note',note);
+ say('mark','│ Cap '+degrees(z.B,9));
+ suggestion=decision==='cap'?roundUp(R):decision==='adapt'&&D?roundUp(D):null;
+ $('switch').hidden=!suggestion;if(suggestion)say('switch','Set cap to '+suggestion+'°');
+ say('shared-label',!D?'No shared solution':model.over?'Shared · over cap':'Shared world');
+ const scale=Math.max(z.B.num(),R?.num()||0,D?.num()||0,0.000000000001)*1.13;
+ for(const [id,bid,value] of [['separate','rfill',R],['shared','dfill',D]]){
+  const miss=!value||value.cmp(z.B)>0;
+  $(id).classList.toggle('miss',miss);$(bid).classList.toggle('miss',miss);
+  say(id,value?degrees(value,6):'Blocked');
+  $(id).title=value?'Exact value '+exact(value)+' degrees':'No finite cap';
+  $(bid).style.width=value?(100*value.num()/scale)+'%':'0';
+ }
+ document.querySelectorAll('.rail em').forEach(e=>e.style.left=(100*z.B.num()/scale)+'%');
+ say('download-note',good?'World CSV covers every delay. Pose CSV bakes the selected delay. Both round to 12 decimal places.':'Shared export is blocked. Save the decision to inspect the exact bounds, or adjust the inputs.');
+ for(const id of ['bake','world'])$(id).disabled=!good;
+ say('proof',r.checks.length+' distinct delay boundaries in ['+z.a.out()+', '+z.b.out()+'] ms. '+(r.hard?'A hard conflict occurs at '+ms(r.hard.d)+'.':'The largest minimum tracking error occurs at '+ms(r.atR)+' and equals '+degrees(R,9)+'.'));
+ const w=model.witness||model.reason;
+ say('proof2',w.type==='zero'?'The world target itself meets the range, speed and pin constraints.':w.type==='velocity'?'Conflicting world speeds on '+ms(w.l)+' to '+ms(w.r)+'. Lower bound '+w.p.times(numberF('1000')).out(5)+'°/s exceeds upper bound '+w.q.times(numberF('1000')).out(5)+'°/s.':'The '+w.low+' lower bound at '+ms(w.i)+' and the '+w.high+' upper bound at '+ms(w.j)+' leave a gap of '+degrees(w.excess,9)+' after allowed travel. '+(w.count?'Dividing by '+w.count+' adjustable endpoint'+(w.count>1?'s':'')+' gives '+degrees(D,9)+'.':'Neither bound can be relaxed by increasing the error cap.'));
+ const tb=$('checks');tb.replaceChildren();
+ r.samples.forEach(({d,r:peak})=>{
+  const tr=document.createElement('tr');
+  for(const val of [d.out(9),peak?peak.out(9):'Pin conflict',peak&&peak.cmp(z.B)<=0?'Yes':'No']){
+   const td=document.createElement('td');td.textContent=val;tr.append(td);
+  }
+  tb.append(tr);
+ });
+}
+function inspect(updateFit=false){
+ if(!result)return;
+ const r=result,{rows,z,model}=r;
+ lastT=short?numberF('240'):rows.at(-1).t;
+ delay=rel(z.a,z.b,$('delay').value);
+ pause=rel(zero,lastT,$('pause').value);
+ if(!fit||updateFit)fit=api.one(rows,z,delay);
+ const head=at(rows,'h',pause.minus(delay)),g=at(rows,'g',pause),x=fit.r?at(fit.events,'x',pause):null,X=model.D?at(model.events,'x',pause):null;
+ say('delayValue',ms(delay));say('pauseValue',ms(pause));
+ say('head',degrees(head));say('target',degrees(g));say('fitted',degrees(x));say('locked',degrees(X));
+ say('local',fit.r?'Eye in head at this pause · single '+degrees(x.minus(head))+(X?'　 /　shared '+degrees(X.minus(head))+(model.over?' (over cap)':''):'')+'.'+(fit.over?' The single fit also exceeds the cap.':''):'Pin conflict at this delay. No admissible single fit.');
+ say('zoom',short?'View entire shot':'View first 240 ms');
+ if(updateFit&&model.D&&!model.over)transferData();
+ draw(g,x,X);
+}
+function draw(g,x,X){
+ const svg=$('plot'),ns='http://www.w3.org/2000/svg';
+ const {rows,model}=result;
+ const range=lastT.num(),dark='#514a50',teal='#006f70',rose='#ac1f54';
+ const small=svg.clientWidth<490,W=small?450:778,H=small?224:216,l=55,r=W-23,t=19,b=H-30;
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);
+ const paths=[[rows,'g',dark,g],...(x?[[fit.events,'x',rose,x]]:[]),...(X?[[model.events,'x',teal,X]]:[])];
+ const series=paths.map(([pts,k,col,v])=>({col,v,pts:[...pts.filter(p=>p.t.cmp(lastT)<0).map(p=>[p.t.num(),p[k].num()]),[range,at(pts,k,lastT).num()]]}));
+ const nums=series.flatMap(p=>p.pts.map(v=>v[1]));
+ const lo=Math.min(...nums),hi=Math.max(...nums),pad=Math.max((hi-lo)*.10,hi===lo?1:.000000001),min=lo-pad,max=hi+pad;
+ const px=s=>l+(r-l)*s/range,py=v=>t+(b-t)*(max-v)/(max-min);
+ svg.replaceChildren();
+ function add(tag,opts,text){
+  const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(opts))el.setAttribute(k,String(v));
+  if(text!==undefined)el.textContent=text;svg.append(el);
+ }
+ const ln=(x1,y1,x2,y2,stroke,w=1)=>add('line',{x1,y1,x2,y2,stroke,'stroke-width':w});
+ const label=(xx,yy,text,align='middle')=>add('text',{x:xx,y:yy,'text-anchor':align},text);
+ const tick=(n,p=2)=>Math.abs(n)>99999||Math.abs(n)>0&&Math.abs(n)<.001?n.toExponential(1):String(+n.toFixed(p));
+ for(let j=0;j<=4;j++){
+  let v=min+(max-min)*j/4;ln(l,py(v),r,py(v),'#ded9d1');label(l-10,py(v)+4,tick(v,1)+'°','end');
+ }
+ const count=small?4:6;
+ for(let j=0;j<=count;j++){
+  const u=range*j/count;label(px(u),b+21,tick(u,1)+(j===count?' ms':''),j===count?'end':j?'middle':'start');
+ }
+ for(const [k,{pts,col}] of series.entries()){
+  add('polyline',{points:pts.map(([u,v])=>px(u)+','+py(v)).join(' '),stroke:col,fill:'none','stroke-dasharray':k===0?'5 5':'','stroke-linejoin':'round','stroke-width':k?3.3:2});
+ }
+ const atX=px(pause.num());
+ ln(atX,t-7,atX,b,'#ad7439',1.4);
+ for(const [k,{col,v}] of series.entries())add('circle',{cx:atX,cy:py(v.num()),r:8-k*2,fill:k===0?'#fffefb':col,stroke:k===0?col:'#fffefb','stroke-width':1.6});
+ svg.onclick=e=>{
+  const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+  const u=pt.matrixTransform(svg.getScreenCTM().inverse()).x;
+  $('pause').value=Math.round(Math.max(0,Math.min(1,(u-l)/(r-l)))*1000);inspect();
+ };
+}
+function save(s,name,mime='text/csv'){
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([s],{type:mime+';charset=utf-8'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function logData(){
+ const {z,R,hard,atR,decision,model,samples,rows}=result;
+ return JSON.stringify({format:'shared-curve-v2',units:{time:'ms',angle:'deg',speed:'deg/s'},inputs:config,source_csv:api.sourceCSV(rows),decision,
+  max_separate_deg:exact(R),worst_or_conflict_ms:exact(hard?.d||atR),shared_minimum_deg:exact(model.D),witness:model.reason||model.witness,
+  selected_delay_ms:exact(delay),export_allowed:!!(model.D&&!model.over),
+  delay_boundaries:samples.map(p=>({at_ms:exact(p.d),peak_deg:exact(p.r)})),
+  pose_unrounded:transfer?api.bake(result,delay).events.map(e=>({time_ms:exact(e.t),head_deg:exact(e.h),target_deg:exact(e.g),eye_deg:exact(e.y),world_deg:exact(e.x),error_deg:exact(e.error),pin:e.pin})):null,
+  csv_readback:transfer?Object.fromEntries(Object.entries(transfer).map(([k,{csv,...check}])=>[k,check])):null,
+  shared_world_unrounded:model.D&&!model.over?model.events.map(e=>({t_ms:exact(e.t),x_deg:exact(e.x)})):null
+ },(k,v)=>v instanceof F?exact(v):v,2)+'\n';
+}
+$('settings').onsubmit=e=>{e.preventDefault();check()};
+$('data').oninput=()=>{source='Pasted shot';$('example').value='custom';previewDirty();say('sourceName','Custom shot · pending check')};
+fields.forEach(k=>$(k).oninput=()=>previewDirty());
+$('example').onchange=()=>preset(Number($('example').value));
+$('file').onchange=async()=>{
+ const f=$('file').files[0];if(!f)return;$('file').value='';previewDirty('Reading CSV…');const job=pending;
+ try{
+  if(f.size>1048576)throw Error('Choose a CSV under 1 MiB.');
+  const raw=await f.text();if(job!==pending)return;
+  source=f.name;$('example').value='custom';$('data').value=raw;check();
+ }catch(e){if(job===pending){previewDirty('No CSV imported.');say('message',e.message)}}
+};
+$('delay').oninput=()=>{try{inspect(true)}catch(e){previewDirty('Check failed. Export is disabled.');say('message',e.message)}};$('pause').oninput=()=>inspect();
+$('zoom').onclick=()=>{
+ if(!result)return;
+ const t=pause.num();short=!short;$('pause').value=Math.round(1000*Math.min(1,t/(short?240:result.rows.at(-1).t.num())));inspect();
+};
+$('switch').onclick=()=>{if(suggestion){$('B').value=suggestion;check()}};
+$('save-input').onclick=()=>{if(result)save(api.sourceCSV(result.rows),'shot.csv')};
+$('log').onclick=()=>{if(result)save(logData(),'interval-decision.json','application/json')};
+$('world').onclick=()=>{if(result&&transfer)save(transfer.world.csv,'shared-world.csv')};
+$('bake').onclick=()=>{try{if(result&&transfer)save(transfer.pose.csv,'shared-pose-'+delay.out()+'ms.csv')}catch(e){previewDirty('Export failed. Recheck the input.');say('message',e.message)}};
+window.addEventListener('resize',()=>inspect());
+preset(0);
+</script></body></html>

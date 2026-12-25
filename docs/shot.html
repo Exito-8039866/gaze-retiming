@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Fit one retimed gaze track locally. Read a CSV, inspect pins and peak error, and export linear head and eye keys.">
+<title>Single-delay fit · Gaze &amp; motion</title><link rel="icon" type="image/svg+xml" href="../assets/mark.svg">
+<style>:root{
+ --ink:#281b2c;--plum:#372339;--wine:#9c234f;--cream:#fffbf4;--bone:#fdf0da;
+ --peach:#f7dbb7;--paper:#fff;--red:#b4380f;--orange:#f45421;--gold:#ffb426;
+ --teal:#016b63;--muted:#674f48;--edge:#e6cdba;--pale:#e5f6ef;
+ --serif:"Georgia","Iowan Old Style","Times New Roman",serif;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--cream);font:15px/1.46 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+a{color:var(--wine);text-underline-offset:3px;text-decoration-thickness:1px}
+button,.export{font:inherit;font-size:.94rem;font-weight:650;min-height:38px;line-height:1.15;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;background:none;color:inherit;margin:0;padding:7px 12px;border-radius:8px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button:not(:disabled):hover,.export:hover{background:var(--bone);color:var(--ink)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #0a947e;outline-offset:3px}
+header a:focus-visible,.monitor button:focus-visible{outline-color:var(--gold)}
+[hidden]{display:none!important}
+.sr,.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.skip:focus{position:fixed;top:7px;left:7px;z-index:5;background:white;padding:8px}
+.wrap{max-width:1296px;width:95%;margin:auto}
+.ico{width:17px;height:17px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2;fill:none}
+header{background:var(--ink);color:var(--cream)}
+.bar,.brand,.project,.tools,#shots,.actions,.trackhead,.viewhead,.filmnote,.edgecontrols,.sides,#caps,footer,.posehead,.readout{display:flex;align-items:center}
+.bar{height:56px;gap:17px}
+.brand,.project{color:inherit;text-decoration:none;gap:10px}
+.brand{font:700 1.3rem var(--serif)}
+h1{font-size:1rem;font-weight:500}
+.slash{color:#b68d88;font-size:1.3rem}
+.project{margin-left:auto;font-size:.88rem;color:var(--peach)}
+.project:hover,.brand:hover{text-decoration:underline}
+.tools,.viewhead,.trackhead,.filmnote,footer,.posehead,.readout{justify-content:space-between;gap:10px}
+.tools{padding:14px 0;flex-wrap:wrap}
+#shots,.actions{gap:4px}
+#shots{border-radius:10px;border:1px solid var(--edge);background:white;padding:3px}
+#shots button{scroll-margin-top:90px;font-size:.88rem;min-height:35px}
+#shots button span{font-size:.77rem;color:var(--red);font-weight:800}
+#shots button[aria-pressed=true]{background:var(--plum);color:var(--cream)}
+#shots button[aria-pressed=true] span{color:var(--gold)}
+.export{color:var(--wine);border-color:var(--edge);text-decoration:none;background:white;margin-left:8px}
+table{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:5px 4px;border-bottom:1px solid #eddcd4;font-weight:500}
+th:first-child{text-align:left;padding-left:0}
+thead th{font-size:.77rem;color:var(--muted);font-weight:650}
+.selected{background:var(--bone);color:var(--ink);font-weight:700}
+#more{font-size:.86rem;font-weight:650;display:inline-block;margin-top:8px}
+details{margin-top:16px;padding:12px 21px}
+summary{font-weight:650;cursor:pointer}
+.guide{display:grid;grid-template-columns:1fr 1fr 1fr;gap:23px;margin:13px 0 4px}
+.guide p+p,.guide h3+p{margin-top:6px}
+.guide h3{color:var(--ink);font-size:.94rem}
+footer{padding:16px 0 24px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+
+.wrap{max-width:1220px}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(315px,1fr);gap:16px;align-items:start}
+.grid>*{min-width:0;padding:20px;border-radius:16px}
+aside,details{background:white;border:1px solid var(--edge)}
+details{border-radius:13px}
+h2{font-size:1.22rem;letter-spacing:-.02em}
+.preview{background:var(--ink);color:var(--cream)}
+.eyebrow,#state{font-size:.76rem;font-weight:750;text-transform:uppercase;letter-spacing:.075em;color:var(--gold);overflow-wrap:anywhere}
+.preview h2{font:700 clamp(1.25rem,2vw,1.7rem) var(--serif);margin-top:4px}
+.preview button{color:var(--peach);border:1px solid #81657b;font-size:.84rem}
+.top,.nav,.legend{display:flex;align-items:center;gap:10px}
+.top{justify-content:space-between;flex-wrap:wrap}
+.legend{font-size:.84rem;flex-wrap:wrap;gap:6px 15px;padding:14px 0 6px}
+.legend span:before{content:"";display:inline-block;vertical-align:middle;width:17px;margin-right:6px;border-top:2px dashed #fff1d4}
+.legend span:nth-child(2):before{border-top:3px solid #ff944a}
+.legend span:nth-child(3):before{border-top:2px dashed #e898cd}
+.legend span:nth-child(4):before{border-top:3px solid #69e7d1}
+#plot{width:100%;height:276px;display:block;cursor:crosshair}
+.nav{padding:9px 0 12px}
+.nav button{padding:0 10px;font-size:1.3rem;min-height:30px}
+.nav input{min-width:40px;accent-color:var(--gold);flex:1}
+.nav output{font-size:.86rem;font-weight:650;color:var(--gold)}
+#values{border-top:1px solid #624958;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:11px 0}
+#values span{font-size:.82rem;color:var(--peach);overflow-wrap:anywhere}
+#values b{display:block;font-size:clamp(1rem,1.6vw,1.23rem);color:white;font-weight:650}
+.hint,.caption,details p{font-size:.85rem;line-height:1.45;color:var(--muted);margin-top:6px}
+.hint{color:#e5d3dc}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:13px 0 16px}
+.settings label{font-size:.85rem;font-weight:600;color:var(--muted)}
+input[type=number],textarea{display:block;width:100%;margin-top:4px;border:1px solid #ceb098;border-radius:7px;font:inherit;font-size:1rem;font-weight:600;padding:8px 10px;color:var(--ink)}
+#status{padding:11px 13px;border-radius:11px;background:var(--pale);color:var(--teal)}
+#status.warn{background:#ffeddf;color:var(--red)}
+#state{color:inherit}
+#peak{font-size:1.35rem}
+#summary,#evidence{font-size:.9rem;margin-top:4px;overflow-wrap:anywhere}
+#evidence{margin:13px 1px}
+#evidence p+p{margin-top:7px}
+#download{width:100%;background:var(--wine);color:white;min-height:43px;margin-top:6px}
+#download:enabled:hover{background:#75173b;color:white}
+#consent{font-size:.86rem;color:var(--red);display:block;margin-bottom:7px}
+#consent input{accent-color:var(--wine)}
+textarea{font: .87rem/1.35 Consolas,monospace;resize:vertical;margin:10px 0}
+.scroll{overflow:auto;max-height:360px;margin-top:10px}
+th{position:sticky;top:0;background:var(--cream);font-weight:650}
+td:first-child{text-align:left}
+code{overflow-wrap:anywhere}
+#sample,.export{font-size:.88rem}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.guide{grid-template-columns:1fr;gap:14px}.actions{margin-left:auto}.wrap{max-width:750px}}
+@media(max-width:600px){.bar{height:50px;gap:9px}.brand{font-size:0;gap:0}.slash{display:none}h1{font-size:.95rem}.project{font-size:.8rem}.grid>*,details{padding:13px}#shots{width:100%}#shots button{flex:1;font-size:.8rem;padding:5px 3px}.tools{padding:8px 0;gap:4px}.nav{gap:6px}.nav input{width:50px}.nav output{max-width:108px;overflow-wrap:anywhere}#values{grid-template-columns:repeat(3,1fr)}.legend{font-size:.77rem;gap:5px 9px}#plot{height:247px}.legend span:before{width:11px}.top button{min-height:32px}.preview h2{font-size:1.13rem}}
+</style></head>
+<body>
+<header><div class="wrap bar">
+ <a href="interval.html" class="brand"><img src="../assets/mark.svg" width="39" height="29" alt="">Gaze &amp; motion</a>
+ <span class="slash">/</span><h1>Single-delay fit</h1><a href="interval.html" class="project">Delay interval ↗</a>
+</div></header>
+<main class="wrap">
+ <div class="tools">
+  <div id="shots" role="group" aria-label="Built-in examples">
+   <button data-preset="40" aria-pressed="true">40 ms</button>
+   <button data-preset="80" aria-pressed="false">80 ms</button>
+   <button data-preset="0" aria-pressed="false">Pin conflict</button>
+  </div>
+  <div class="actions">
+   <button id="sample">Save input CSV</button>
+   <button id="choose" class="export">Open CSV</button><input hidden type="file" accept=".csv,text/csv,text/plain" id="file">
+  </div>
+ </div>
+ <noscript>Enable JavaScript to compute this preview locally.</noscript>
+ <div class="grid">
+  <div class="preview">
+   <div class="top">
+    <div><div id="sourceName" class="eyebrow">analytic example</div><h2>Playback at one delay</h2></div>
+    <button id="zoom">Full shot</button>
+   </div>
+   <p class="legend"><span>Target</span><span>World</span><span>Head</span><span>Local eye</span></p>
+   <canvas id="plot" aria-label="Yaw tracks over time. Use the key selector or table for the values."></canvas>
+   <div class="nav">
+    <button id="prev" aria-label="Previous key">‹</button><input type="range" id="key" step="1" min="0" max="1" value="0" aria-label="Inspect event">
+    <button id="next" aria-label="Next key">›</button><output id="pause" for="key"></output>
+   </div>
+   <div id="values"></div>
+   <p class="hint" id="hint"></p>
+  </div>
+  <aside>
+   <h2>Set the retiming</h2>
+   <div class="settings">
+    <label>Delay (ms)<input id="delay" value="40" type="number" step="any"></label>
+    <label>Peak cap (°)<input id="cap" value="2" min="0" type="number" step="any"></label>
+    <label>Eye range (±°)<input id="angle" value="22" min="0" type="number" step="any"></label>
+    <label>Eye speed (°/s)<input id="speed" value="240" min="0" type="number" step="any"></label>
+   </div>
+   <div id="status" aria-live="polite"><strong id="state"></strong><h2 id="peak"></h2><p id="summary"></p></div>
+   <div id="evidence"></div>
+   <label id="consent" hidden><input id="approve" type="checkbox"> Export the best fit despite the cap violation.</label>
+   <button id="download" disabled>Export repair CSV ↓</button>
+   <p class="caption">Local processing only. Your file stays in this tab.</p>
+  </aside>
+ </div>
+ <details id="edit"><summary>Inspect or edit the source CSV</summary>
+  <p>Paste four columns with the exact header below. Apply changes before exporting.</p>
+  <textarea id="input" rows="7" wrap="off" spellcheck="false" aria-label="CSV source"></textarea>
+  <div class="actions"><button id="apply" class="export">Apply source</button><button id="revert">Discard text changes</button></div>
+ </details>
+ <details id="table"><summary id="rowsLabel">View event keys</summary>
+  <p>Shown in degrees and milliseconds. A pin fixes world yaw to the target. The CSV preserves more decimals.</p>
+  <div class="scroll"><table><thead><tr><th>Time</th><th>Head</th><th>Target</th><th>Eye</th><th>World</th><th>Error</th><th>Pin</th></tr></thead><tbody id="rows"></tbody></table></div>
+ </details>
+ <details><summary>CSV format, guarantees and limits</summary>
+ <div class="guide">
+  <section><h3>Input · shot.csv</h3>
+  <p><code>time_ms,head_deg,target_deg,pin</code></p>
+  <p>Use 2–10,000 rows with strictly increasing times starting at zero. Enter unwrapped degrees, decimal points and pin 0 or 1. Every pin is optional. A positive delay moves the head later. The target stays at its original times. The head holds its endpoint values outside the shot.</p>
+  <p>Numbers allow nine decimal places and absolute values up to 10⁹. Input files are limited to 4 MiB. The examples reset the controls.</p></section>
+  <section><h3>Output · gaze-repair.csv</h3>
+  <p><code>time_ms,head_deg,target_deg,eye_deg,world_deg,error_deg,pin</code></p>
+  <p>The export merges the input times and in-range shifted head knots, including coincident times once. Head is already delayed. World yaw equals head plus local eye. Signed error equals world minus target.</p>
+  <p>Import the head and eye channels as linear keys. Check axes, time units, interpolation and the rig after import. CSV values round to 12 decimals. The file contains no cap or rig settings.</p></section>
+  <section><h3>Scope · Section 3</h3>
+  <p>At this delay each pin fixes the required eye angle to target minus head. The tightest angle or travel deficit gives the minimum peak error R. Lower and upper feasible envelopes propagate in both directions. Their midpoint gives one optimal fit.</p>
+  <p>Exact rational checks precede export. The display rounds values. This tool does not optimize S*, W*, distance to an input preview (P), or key count. The synthetic examples give no evidence of perceptual benefit.</p></section>
+ </div></details>
+ <footer><span>Yaw only · Piecewise linear · Fixed delay</span><a href="interval.html">Interval editor</a></footer>
+</main>
+<script>// Exact rational arithmetic for finite decimal inputs, including knot intersections.
+// Only chart coordinates use floating point. CSV angles round to 12 decimal places.
+const absI=n=>n<0n?-n:n;
+function gcdI(a,b){a=absI(a);b=absI(b);while(b)[a,b]=[b,a%b];return a}
+class F{
+ constructor(n,d=1n){
+  if(!d)throw Error('Zero denominator.');
+  if(d<0n){n=-n;d=-d}
+  const c=gcdI(n,d);this.n=n/c;this.d=d/c;
+ }
+ plus(v){return new F(this.n*v.d+this.d*v.n,this.d*v.d)}
+ minus(v){return new F(this.n*v.d-this.d*v.n,this.d*v.d)}
+ times(v){return new F(this.n*v.n,this.d*v.d)}
+ over(v){return new F(this.n*v.d,this.d*v.n)}
+ abs(){return this.n<0n?new F(-this.n,this.d):this}
+ neg(){return new F(-this.n,this.d)}
+ cmp(v){let x=this.n*v.d-this.d*v.n;return x<0n?-1:x>0n?1:0}
+ num(){return Number(this.n)/Number(this.d)}
+ out(k=12){
+  const m=10n**BigInt(k),r=(2n*absI(this.n)*m+this.d)/(2n*this.d);
+  const f=(r%m).toString().padStart(k,'0').replace(/0+$/,'');
+  return (this.n<0n&&r?'-':'')+String(r/m)+(f&&k?'.'+f:'');
+ }
+}
+const zero=new F(0n),two=new F(2n),thousand=new F(1000n);
+const minF=(a,b)=>a.cmp(b)<0?a:b,maxF=(a,b)=>a.cmp(b)>0?a:b;
+function numberF(raw,where){
+ const t=String(raw).trim();
+ if(t.length>44||!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d{1,2})?$/i.test(t))throw Error(where+' needs a decimal number.');
+ const [p,e='0']=t.toLowerCase().split('e'),x=p.split('.'),digits=BigInt(x.join('')),scale=(x[1]||'').length-Number(e);
+ const f=scale>=0?new F(digits,10n**BigInt(scale)):new F(digits*10n**BigInt(-scale));
+ if(1000000000n%f.d!==0n||absI(f.n)>1000000000n*f.d)throw Error(where+' accepts at most 9 decimal places and magnitude 1,000,000,000.');
+ return f;
+}
+const inputHeader='time_ms,head_deg,target_deg,pin';
+const outputHeader='time_ms,head_deg,target_deg,eye_deg,world_deg,error_deg,pin';
+const sampleS1=inputHeader+'\n0,0,0,1\n40,0,0,0\n80,-2.4,0,0\n120,-2.4,9.6,0\n160,-2.4,19.2,0\n1000,-2.4,19.2,1\n';
+const sampleConflict=inputHeader+'\n0,0,0,1\n40,0,4,0\n80,0,18,1\n100,0,24,1\n200,0,20,0\n';
+function readShot(text){
+ const lines=text.trim().split(/\r\n|\r|\n/);
+ if(lines.length>10001)throw Error('Use up to 10,000 data rows.');
+ const fields=l=>l.split(',').map(v=>v.trim().replace(/^"([^"]*)"$/,'$1').trim());
+ if(fields(lines[0]).join(',')!==inputHeader)throw Error('The header must be '+inputHeader+'.');
+ const rows=[];
+ for(let i=1;i<lines.length;i++){
+  if(!lines[i].trim())continue;
+  const a=fields(lines[i]),name='Line '+(i+1);
+  if(a.length!==4||!['0','1'].includes(a[3]))throw Error(name+' needs four fields and pin 0 or 1.');
+  const [t,h,g]=a.slice(0,3).map((s,j)=>numberF(s,name+', '+inputHeader.split(',')[j]));
+  if(!rows.length?t.n!==0n:t.cmp(rows[rows.length-1].t)<=0)throw Error(name+' has an invalid time. Start at 0 and increase strictly.');
+  rows.push({t,h,g,pin:Number(a[3])});
+ }
+ if(rows.length<2)throw Error('Provide at least two times, starting at 0 ms.');
+ return rows;
+}
+function sourceCSV(rows){
+ return [inputHeader,...rows.map(p=>[p.t.out(),p.h.out(),p.g.out(),p.pin].join(','))].join('\r\n')+'\r\n';
+}
+function resultCSV(result){
+ if(!result||result.hard.length||!result.r)throw Error('A feasible preview is required.');
+ return [outputHeader,...result.events.map(p=>[p.t,p.h,p.g,p.y,p.x,p.error].map(x=>x.out()).concat(p.pin).join(','))].join('\r\n')+'\r\n';
+}
+function options(d,a,v,b){
+ const [delay,A,V,B]=[d,a,v,b].map((x,i)=>numberF(x,['Delay','Eye range','Speed','Budget'][i]));
+ if([A,V,B].some(x=>x.n<0n))throw Error('Eye range, speed and budget must be nonnegative.');
+ return {delay,A,V:V.over(thousand),B};
+}
+function analyze(rows,settings){
+ const {delay,A,V,B}=settings,T=rows[rows.length-1].t;
+ const key=t=>t.out(9);
+ const original=new Map(rows.map(p=>[key(p.t),p]));
+ const times=new Map(rows.map(p=>[key(p.t),p.t]));
+ for(const row of rows){
+  const td=row.t.plus(delay);
+  if(td.n>=0n&&td.cmp(T)<=0)times.set(key(td),td);
+ }
+ function sampler(field){
+  let k=0;
+  return t=>{
+   if(t.n<=0n)return rows[0][field];
+   if(t.cmp(T)>=0)return rows[rows.length-1][field];
+   while(rows[k+1].t.cmp(t)<=0)k++;
+   const p=rows[k],q=rows[k+1];
+   return p[field].plus(q[field].minus(p[field]).times(t.minus(p.t)).over(q.t.minus(p.t)));
+  };
+ }
+ const head=sampler('h'),target=sampler('g');
+ const events=Array.from(times.values()).sort((a,b)=>a.cmp(b)).map(t=>{
+  const h=head(t.minus(delay)),g=target(t),pin=original.get(key(t))?.pin||0;
+  return {t,h,g,pin,c:1-pin,f:g.minus(h),vt:t.times(V)};
+ });
+ const hard=[],prior=[[null,null],[null,null]];
+ let r=zero,witness={type:'zero'},last=null;
+ function candidate(v,w){if(v.cmp(r)>0){r=v;witness=w}}
+ for(const p of events){
+  const excess=p.f.abs().minus(A);
+  if(p.pin){
+   if(excess.n>0n)hard.push({type:'angle',p,excess});
+   if(last){
+    const need=p.f.minus(last.f).abs(),can=p.vt.minus(last.vt);
+    if(need.cmp(can)>0)hard.push({type:'speed',p,q:last,need,can,excess:need.minus(can)});
+   }
+   last=p;
+  }else if(excess.n>0n)candidate(excess,{type:'angle',p});
+  for(let sign=0;sign<2;sign++){
+   const z=(sign?p.f.neg():p.f).minus(p.vt);
+   for(const b of prior[sign]){
+    if(!b)continue;
+    const count=p.c+b.p.c;
+    if(!count)continue;
+    const v=z.minus(b.z);
+    if(v.n>0n)candidate(count===2?v.over(two):v,{type:'speed',p,q:b.p,count});
+   }
+   const old=prior[sign][p.c];
+   if(!old||z.cmp(old.z)<0)prior[sign][p.c]={z,p};
+  }
+ }
+ if(hard.length)return {hard,events,settings,r:null};
+ // Intersect the bands, then propagate lower and upper speed cones in both directions.
+ for(const p of events){
+  const b=p.pin?zero:r;
+  p.lo=maxF(A.neg(),p.f.minus(b));p.hi=minF(A,p.f.plus(b));
+ }
+ function pass(i,j){
+  const p=events[i],prev=events[j],step=p.vt.minus(prev.vt).abs();
+  p.lo=maxF(p.lo,prev.lo.minus(step));p.hi=minF(p.hi,prev.hi.plus(step));
+ }
+ for(let i=1;i<events.length;i++)pass(i,i-1);
+ for(let i=events.length-2;i>=0;i--)pass(i,i+1);
+ let peak=zero,prev=null;
+ for(const p of events){
+  p.y=p.lo.plus(p.hi).over(two);p.x=p.h.plus(p.y);p.error=p.x.minus(p.g);
+  if(p.lo.cmp(p.hi)>0||p.y.abs().cmp(A)>0||(p.pin&&p.error.n)||(prev&&p.y.minus(prev.y).abs().cmp(p.vt.minus(prev.vt))>0))throw Error('Internal feasibility check failed. Export blocked.');
+  prev=p;peak=maxF(peak,p.error.abs());
+ }
+ if(peak.cmp(r)!==0)throw Error('Internal peak check failed. Export blocked.');
+ return {hard,events,r,settings,witness,over:r.cmp(B)>0};
+}
+function downloadCSV(text,name){
+ const uri=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+ a.href=uri;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(uri),15000);
+}
+
+
+const $=id=>document.getElementById(id);
+const text=(id,value)=>$(id).textContent=value;
+let source=[],origin='',result=null,selected=0,focusEnd=0,hasFocus=false,dirty=false,ticket=0;
+const show=(f,n=5)=>{
+ if(!f)return '—';
+ if(f.n&&f.out(n)==='0')return f.num().toExponential(2).replace('-','−');
+ return f.out(n).replace('-','−');
+};
+const deg=f=>f?show(f)+'°':'—';
+const when=p=>p.t.out(9)+' ms';
+function resetDownload(){
+ $('download').disabled=true;$('approve').checked=false;$('consent').hidden=true;
+}
+function message(kind,title,body,warn){
+ $('status').classList.toggle('warn',warn);
+ text('state',kind);text('peak',title);text('summary',body);
+}
+function invalidate(msg){
+ resetDownload();result=null;
+ message('No export','Check input',msg,true);
+ text('evidence','Apply a valid source and settings to resume.');
+ $('key').disabled=true;$('prev').disabled=true;$('next').disabled=true;
+ ['pause','values','hint','rows'].forEach(id=>text(id,''));
+ text('rowsLabel','No fit to display');draw();
+}
+function diagnose(){
+ const {events,r,witness:w,settings:{A,V,B},over,hard}=result;
+ const list=[];
+ if(hard.length){
+  message('Pin conflict','No feasible eye track',hard.length+' failed hard check'+(hard.length===1?'':'s')+'. Changing the error cap cannot release a pin.',true);
+  const pinAngle=hard.find(x=>x.type==='angle'),pinSpeed=hard.find(x=>x.type==='speed');
+  if(pinAngle)list.push('At '+when(pinAngle.p)+', the pin requires '+deg(pinAngle.p.f)+' of local yaw. The ±'+deg(A)+' range is exceeded by '+deg(pinAngle.excess)+'.');
+  if(pinSpeed)list.push('Pins at '+when(pinSpeed.q)+' and '+when(pinSpeed.p)+' require '+deg(pinSpeed.q.f)+' and '+deg(pinSpeed.p.f)+'. The eye must travel '+deg(pinSpeed.need)+' but can cover only '+deg(pinSpeed.can)+'.');
+  if(hard.length>Number(!!pinAngle)+Number(!!pinSpeed))list.push('First conflict of each type shown.');
+  list.push('Adjust the delay, revise the pins or verify the rig limits.');
+ }else{
+  const gap=over?r.minus(B):B.minus(r);
+  const gapText=gap.n&&gap.out(5)==='0'?'less than 0.00001°':deg(gap);
+  message(over?'Over budget':'Within budget','Minimum peak  '+deg(r),over?'The cap is too low by '+gapText+'. This fit exceeds it.':'The cap leaves '+gapText+' of headroom.',over);
+  if(w.type==='zero')list.push('The target can be tracked exactly. Every required eye angle and travel distance fits the rig.');
+  else if(w.type==='angle')list.push('At '+when(w.p)+', exact tracking requires '+deg(w.p.f)+' of local yaw. The ±'+deg(A)+' limit forces at least '+deg(r)+' of error.');
+  else{
+   const need=w.p.f.minus(w.q.f).abs(),can=w.p.vt.minus(w.q.vt);
+   list.push('From '+when(w.q)+' to '+when(w.p)+', exact tracking requires '+deg(need)+' of eye travel. At '+show(V.times(thousand))+'°/s the eye can cover '+deg(can)+'.');
+   list.push('The '+deg(need.minus(can))+' shortfall '+(w.count===2?'is split across two movable ends.':'falls on the only unpinned end.')+' The tight lower bound is '+deg(r)+'.');
+  }
+  list.push(events.length+' linear keys • '+events.filter(p=>p.pin).length+' pins • '+when(events[events.length-1]));
+  $('consent').hidden=!over;$('download').disabled=over;
+ }
+ $('evidence').replaceChildren(...list.map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
+}
+function update(resetPause=false){
+ resetDownload();
+ if(dirty){invalidate('Apply or discard the source text changes first.');return}
+ const old=result?.events[selected]?.t;
+ try{
+  const settings=options(...['delay','angle','speed','cap'].map(id=>$(id).value));
+  result=analyze(source,settings);
+  const es=result.events;
+  let target=resetPause||!old?(hasFocus?numberF(120,'pause'):result.hard[0]?.p.t||result.witness?.p?.t||es[0].t):old;
+  selected=0;
+  for(let i=1;i<es.length;i++)if(Math.abs(es[i].t.num()-target.num())<Math.abs(es[selected].t.num()-target.num()))selected=i;
+  $('key').max=es.length-1;$('key').disabled=false;
+  $('key').value=selected;
+  text('rowsLabel','View '+es.length+' event keys'+(result.hard.length?' · source only':''));
+  $('rows').replaceChildren();
+  diagnose();inspect();fillTable();
+ }catch(e){invalidate(e.message)}
+}
+function inspect(){
+ if(!result)return;
+ selected=Number($('key').value);
+ const p=result.events[selected];
+ if(focusEnd&&p.t.num()>focusEnd)focusEnd=0;showFocus();
+ text('pause',when(p)+(p.pin?' · pin':''));
+ $('prev').disabled=!selected;$('next').disabled=selected===result.events.length-1;
+ $('values').replaceChildren(...['Target','World','Head','Local eye','Error'].map((n,i)=>{
+  const s=document.createElement('span'),b=document.createElement('b');s.textContent=n;b.textContent=deg(p[['g','x','h','y','error'][i]]);s.appendChild(b);return s;
+ }));
+ text('hint',result.hard.length?'Only target and delayed head are available. No repair can satisfy these pins.':
+  (focusEnd?'Detail from 0 to 240 ms of a 1,000 ms shot. ':'')+'Select a key on the chart or step through the merged timeline. Angles are rounded.');
+ draw();
+}
+function fillTable(){
+ if(!$('table').open||!result||$('rows').children.length)return;
+ const b=document.createDocumentFragment();
+ for(const p of result.events){
+  const r=document.createElement('tr');
+  for(const value of [p.t.out(9),show(p.h),show(p.g),show(p.y),show(p.x),show(p.error),p.pin]){
+   const td=document.createElement('td');td.textContent=value;r.appendChild(td);
+  }
+  b.appendChild(r);
+ }
+ $('rows').appendChild(b);
+}
+$('table').ontoggle=fillTable;
+function draw(){
+ const el=$('plot'),W=el.clientWidth,H=el.clientHeight,dpr=window.devicePixelRatio||1;
+ el.width=W*dpr;el.height=H*dpr;
+ const c=el.getContext('2d');c.scale(dpr,dpr);
+ if(!result)return;
+ const es=result.events,T=focusEnd||es[es.length-1].t.num();
+ const start=45,end=W-12,x=t=>start+(end-start)*t/T;
+ function label(txt,x,y,align='left',col='#eddad5'){
+  c.fillStyle=col;c.textAlign=align;c.font='12px Segoe UI, sans-serif';c.fillText(txt,x,y,Math.max(38,W*.23));
+ }
+ function stroke(a,b,u,v,color,lineWidth=1){
+  c.beginPath();c.moveTo(a,b);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=lineWidth;c.stroke();
+ }
+ function dot(x,y,color){c.fillStyle=color;c.beginPath();c.arc(x,y,4.1,0,2*Math.PI);c.fill()}
+ const t0=es[selected].t.num();
+ for(let i=0;i<=4;i++){
+  const px=x(T*i/4);stroke(px,9,px,H-25,'#5d4057');
+  label(i===4?+T.toPrecision(5)+' ms':String(+(T*i/4).toPrecision(4)),px,H-5,i===4?'right':i===0?'left':'center');
+ }
+ stroke(x(t0),9,x(t0),H-25,'#ffbf61',1.6);
+ const colors={g:'#fff1d4',x:'#ff944a',h:'#e898cd',y:'#69e7d1'};
+ const lanes=[['x','g'],['y','h']];
+ lanes.forEach((keys,index)=>{
+  const top=10+index*(H-22)/2,bottom=top+(H-22)/2-15;
+  let lo=Infinity,hi=-Infinity;
+  for(const p of es)for(const key of keys)if(p[key]){
+   const z=p[key].num();lo=Math.min(lo,z);hi=Math.max(hi,z);
+  }
+  const span=hi-lo,unit=span===0?.1:10**Math.floor(Math.log10(span/6));
+  lo=Math.floor(lo/unit)*unit-unit;hi=Math.ceil(hi/unit)*unit+unit;
+  const y=a=>bottom-(a-lo)/(hi-lo)*(bottom-top);
+  c.fillStyle='#ffffff09';c.fillRect(start,top,end-start,bottom-top);
+  for(let j=0;j<3;j++){
+   const v=lo+j*(hi-lo)/2,yy=y(v);
+   stroke(start,yy,end,yy,'#63485f');
+   label(String(+v.toPrecision(3))+'°',start-6,yy+4,'right');
+  }
+  c.save();c.beginPath();c.rect(start,top,end-start,bottom-top);c.clip();
+  for(const key of keys)if(es[0][key]){
+   const dashed=key==='g'||key==='h';
+   c.setLineDash(dashed?[5,4]:[]);c.lineWidth=dashed?2:3.1;c.strokeStyle=colors[key];
+   c.beginPath();
+   for(const [i,p] of es.entries()){
+    const xx=x(p.t.num()),yy=y(p[key].num());
+    if(!i)c.moveTo(xx,yy);else c.lineTo(xx,yy);
+    if(p.t.num()>T)break;
+   }
+   c.stroke();c.setLineDash([]);
+   dot(x(t0),y(es[selected][key].num()),colors[key]);
+  }
+  c.restore();
+ });
+}
+$('plot').onclick=e=>{
+ if(!result)return;const es=result.events,T=focusEnd||es[es.length-1].t.num();
+ const t=T*(e.offsetX-45)/($('plot').clientWidth-57);
+ let best=0;
+ for(let i=1;i<es.length&&es[i].t.num()<=T;i++)if(Math.abs(es[i].t.num()-t)<Math.abs(es[best].t.num()-t))best=i;
+ $('key').value=best;inspect();
+};
+function showFocus(){
+ $('zoom').hidden=!hasFocus;text('zoom',focusEnd?'Full shot':'First 240 ms');
+}
+$('zoom').onclick=()=>{
+ focusEnd=focusEnd?0:240;
+ if(result&&focusEnd&&result.events[selected].t.num()>focusEnd)$('key').value=result.events.findIndex(p=>p.t.num()===120);
+ inspect();showFocus();
+};
+$('prev').onclick=()=>{$('key').stepDown();inspect();showFocus()};
+$('next').onclick=()=>{$('key').stepUp();inspect();showFocus()};
+$('key').oninput=()=>{inspect();showFocus()};
+window.addEventListener('resize',draw);
+function setSource(rows,name,preset=null){
+ source=rows;origin=name;dirty=false;
+ hasFocus=preset===40||preset===80;focusEnd=hasFocus?240:0;showFocus();
+ text('sourceName',name);
+ $('input').value=sourceCSV(rows);$('sample').disabled=false;
+ document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.preset)===preset)));
+ update(true);
+}
+function loadPreset(d){
+ ticket++;
+ $('delay').value=d;$('angle').value=22;$('speed').value=240;$('cap').value=2;
+ setSource(readShot(d?sampleS1:sampleConflict),d?'analytic example':'Synthetic pin test',d);
+}
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>loadPreset(Number(b.dataset.preset)));
+for(const id of ['delay','angle','speed','cap'])$(id).oninput=()=>{update();showFocus()};
+$('approve').onchange=()=>{$('download').disabled=!result||!!result.hard.length||(result.over&&!$('approve').checked)};
+$('download').onclick=()=>{
+ if(!result||result.hard.length||(result.over&&!$('approve').checked))return;
+ downloadCSV(resultCSV(result),'gaze-repair.csv');
+};
+$('sample').onclick=()=>downloadCSV(sourceCSV(source),'shot.csv');
+$('input').oninput=()=>{
+ ticket++;dirty=true;$('sample').disabled=true;invalidate('Apply or discard your source changes before exporting.');
+};
+function accept(raw,name){
+ try{setSource(readShot(raw),name)}
+ catch(e){dirty=true;$('sample').disabled=true;$('input').value=raw;$('edit').open=true;invalidate(e.message)}
+}
+$('apply').onclick=()=>{ticket++;accept($('input').value,'Custom source')};
+$('revert').onclick=()=>{ticket++;setSource(source,origin)};
+$('choose').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+ const f=$('file').files[0];$('file').value='';if(!f)return;
+ const id=++ticket;
+ dirty=true;$('sample').disabled=true;invalidate('Reading the file locally…');
+ try{
+  if(f.size>4194304)throw Error('The file exceeds 4 MiB. Use a smaller clip.');
+  const raw=await f.text();if(id===ticket)accept(raw,f.name);
+ }catch(e){if(id===ticket){$('edit').open=true;invalidate(e.message)}}
+};
+loadPreset(40);
+</script></body></html>

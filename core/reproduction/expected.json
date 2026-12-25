@@ -1,0 +1,104 @@
+{
+  "ramps": [
+    {
+      "name": "short",
+      "delta": "0",
+      "R": "6/5",
+      "M": "12/5",
+      "E": "12/5",
+      "added": ""
+    },
+    {
+      "name": "short",
+      "delta": "3/10",
+      "R": "6/5",
+      "M": "6/5",
+      "E": "6/5",
+      "added": ""
+    },
+    {
+      "name": "short",
+      "delta": "3/5",
+      "R": "6/5",
+      "M": "0",
+      "E": "4/5",
+      "added": "0"
+    },
+    {
+      "name": "short",
+      "delta": "4/5",
+      "R": "6/5",
+      "M": "0",
+      "E": "8/15",
+      "added": ""
+    },
+    {
+      "name": "extended",
+      "delta": "0",
+      "R": "9/5",
+      "M": "0",
+      "E": "4/5",
+      "added": "0"
+    }
+  ],
+  "public": {
+    "screen": {
+      "rows": 6675,
+      "sha256": "5cf713e91d282e87e6230cfa634c9d8629822a29f7a640ff5e078f39503f3830"
+    },
+    "fixed": {
+      "rows": 1197,
+      "sha256": "2834764512ff89ff4d548c3523d3006d72e28eeed6cdeea579ab96684c763627"
+    },
+    "domains": {
+      "rows": 2800,
+      "sha256": "d421016a985ac10f2c849ddd0d866a9ff1b6091dacc42846d75007b19b1be1e6"
+    },
+    "segments": {
+      "rows": 5657,
+      "sha256": "f281c7c8d183c70a8850937ef16a90211c2a2e6b0d5e35597ad57d029a935f5e"
+    },
+    "columns": {
+      "rows": 3529,
+      "sha256": "1c25d976285f4de5245871792e6c9a8cbac3ca273e2880355465fcc66199d4e1"
+    },
+    "selection_keys": {
+      "rows": 1400,
+      "sha256": "c02b4ce02246f39c66ad221a8e1ccf5a5e5bc067d18248f0676ca3a78f7e058d"
+    },
+    "window_optima": {
+      "rows": 1400,
+      "sha256": "333db21b033701055d11c1e2f7f08455d84015424bd60fc91787a3616fb4bf46"
+    },
+    "component_optima": {
+      "rows": 1402,
+      "sha256": "bd690430428229172c06ee040d01bbd762da587f2300eff08713ce990fc63eff"
+    },
+    "dev": {
+      "complete": 1335,
+      "valid": 984,
+      "eligible": 235,
+      "fixed_scored": 235,
+      "fails": 12,
+      "repair": 12,
+      "selected": 132,
+      "main_strict": 0,
+      "chosen_strict": 1
+    },
+    "holdout": {
+      "complete": 5340,
+      "valid": 4235,
+      "eligible": 962,
+      "fixed_scored": 962,
+      "fails": 56,
+      "repair": 55,
+      "selected": 568,
+      "main_strict": 0,
+      "chosen_strict": 12
+    },
+    "selected_order": {
+      "rows": 700,
+      "sha256": "870594178a979aa3d78842c67591acd0d1beb587a6a3654c274dc044f2101fa5"
+    }
+  }
+}
